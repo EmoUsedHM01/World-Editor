@@ -1,4 +1,4 @@
-local version = 3.1;
+local version = ::ModItemSpawner.Version; // one version for both, set in !register_mod_item_spawner.nut
 ::Woditor <- {};
 ::Woditor.Version <- version;
 ::Woditor.Name <- "mod_world_editor_legends";
@@ -28,6 +28,10 @@ local version = 3.1;
 ::mods_registerMod(::Woditor.Name, version, "NgGH's Hard Work");
 ::mods_queue(::Woditor.Name, "vanilla(>=1.5.2-3), mod_msu(>=1.9.0), mod_legends(>=19.5.0-alpha1), >mod_legends_PTR", function()
 {	
+	::Woditor.Mod <- ::MSU.Class.Mod(::Woditor.Name, version, "World Editor");
+	::Woditor.Mod.Registry.addModSource(::MSU.System.Registry.ModSourceDomain.GitHub, "https://github.com/EmoUsedHM01/World-Editor");
+	::Woditor.Mod.Registry.setUpdateSource(::MSU.System.Registry.ModSourceDomain.GitHub);
+
 	// run hooks
 	::Woditor.hookWorldScreen();
 	::Woditor.hookWorldState();

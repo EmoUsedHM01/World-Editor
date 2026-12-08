@@ -1,6 +1,6 @@
 ::ModItemSpawner <- {
 	ID = "mod_item_spawner",
-	Version = "1.1.10",
+	Version = "4.0.0", // shared with the World Editor
 	DefaultKeybind = "shift+i",
 	Name = "Item Spawner",
 };
@@ -17,6 +17,8 @@
 ::ModItemSpawner.HooksMod.queue(">mod_msu", function() {
 	// set up a mod setting page
 	::ModItemSpawner.Mod <- ::MSU.Class.Mod(::ModItemSpawner.ID, ::ModItemSpawner.Version, ::ModItemSpawner.Name);
+	::ModItemSpawner.Mod.Registry.addModSource(::MSU.System.Registry.ModSourceDomain.GitHub, "https://github.com/EmoUsedHM01/World-Editor");
+	::ModItemSpawner.Mod.Registry.setUpdateSource(::MSU.System.Registry.ModSourceDomain.GitHub);
 	//::ModItemSpawner.DuplicateHelper <- ::MSU.Class.DataArrayData("duplicate_helper");
 	::ModItemSpawner.Is_Legends_Exist <- ::Hooks.hasMod("mod_legends");
 	// load special scripts
