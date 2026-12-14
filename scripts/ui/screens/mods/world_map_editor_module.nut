@@ -369,6 +369,22 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 			::logError("World Editor: failed to build the buildings of " + _settlement.getName() + ": " + error);
 		}
 		delete _settlement.buildAttachedLocation;
+
+		if (_settlement.hasBuilding("building.port"))
+		{
+			foreach (location in _settlement.getAttachedLocations())
+			{
+				if (location.getID() == "attached_location.harbor")
+					return;
+			}
+
+			_settlement.buildAttachedLocation(1, "scripts/entity/world/attached_location/harbor_location", [
+				::Const.World.TerrainType.Shore
+			], [
+				::Const.World.TerrainType.Ocean,
+				::Const.World.TerrainType.Shore
+			], -1, false, false, true);
+		}
 	}
 
 	function getScaledDifficultyMult()
