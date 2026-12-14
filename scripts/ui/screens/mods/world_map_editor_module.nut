@@ -334,13 +334,41 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 
 		if (_data.IsSouthern)
 		{
-			settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/crowd_oriental_building"), 5);
-			settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/marketplace_oriental_building"), 2);
+			local used = ::World.EntityManager.getSettlements().map(@(_s) _s.getName());
+			local names = ::Const.Strings.CityStateNames.filter(@(_, _n) used.find(_n) == null);
+			if (names.len() != 0)
+				settlement.setName(::MSU.Array.rand(names));
+		}
+
+		this.buildSettlement(settlement);
+
+		// in case the settlement script didn't add them itself
+		if (_data.IsSouthern)
+		{
+			if (!settlement.hasBuilding("building.crowd")) settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/crowd_oriental_building"), 5);
+			if (!settlement.hasBuilding("building.marketplace")) settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/marketplace_oriental_building"), 2);
 			return;
 		}
 
-		settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/crowd_building"), 5);
-		settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/marketplace_building"), 2);
+		if (!settlement.hasBuilding("building.crowd")) settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/crowd_building"), 5);
+		if (!settlement.hasBuilding("building.marketplace")) settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/marketplace_building"), 2);
+	}
+
+	// builds the settlement the way the map generator does (port, its usual buildings, houses and resources)
+	function buildSettlement( _settlement )
+	{
+		_settlement.updateProperties(); // works out if it is coastal, for the port
+
+		_settlement.buildAttachedLocation <- function( ... ) { return null; };
+		try
+		{
+			_settlement.build();
+		}
+		catch (error)
+		{
+			::logError("World Editor: failed to build the buildings of " + _settlement.getName() + ": " + error);
+		}
+		delete _settlement.buildAttachedLocation;
 	}
 
 	function getScaledDifficultyMult()

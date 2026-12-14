@@ -1379,6 +1379,65 @@ WorldEditorScreen.prototype.addBuildingEntriesToPopupDialog = function(_data, _l
 
 
 /*
+    Build Road
+*/
+WorldEditorScreen.prototype.createBuildRoadPopupDialog = function()
+{
+    var self = this;
+    this.notifyBackendPopupDialogIsVisible(true);
+    this.mCurrentPopupDialog = $('.world-editor-screen').createPopupDialog('Build a Road To', null, null, 'send-caravan-popup');
+
+    var content = $('<div class="s-content-container"/>');
+    var leftColumn = $('<div class="column-is-left"/>');
+    content.append(leftColumn);
+    leftColumn.append($('<div class="text-font-normal font-color-description">Lays a road from this settlement to the one picked, along the easiest path like the map generator does. Settlements are listed nearest first.<br/><br/>Every settlement updates its road connections afterwards, so caravans, patrols and contracts can use the new road.</div>'));
+
+    var rightColumn = $('<div class="column-is-right"/>');
+    content.append(rightColumn);
+    var container = $('<div class="l-list-container"></div>');
+    rightColumn.append(container);
+    var listContainer = $('<div class="ui-control list has-frame"/>');
+    container.append(listContainer);
+    listContainer.append($('<div class="scroll-container"/>'));
+    this.mCurrentPopupDialog.addPopupDialogContent(content);
+
+    listContainer.aciScrollBar({delta: 1, lineDelay: 0, lineTimer: 0, pageDelay: 0, pageTimer: 0, bindKeyboard: false, resizable: false, smoothScroll: true});
+    var listScrollContainer = listContainer.findListScrollContainer();
+
+    this.mCurrentPopupDialog.addPopupDialogOkButton(function (_dialog) {
+        self.notifyBackendBuildRoadTo(listScrollContainer);
+        self.mCurrentPopupDialog = null;
+        _dialog.destroyPopupDialog();
+        self.notifyBackendPopupDialogIsVisible(false);
+    });
+
+    this.mCurrentPopupDialog.addPopupDialogCancelButton(function (_dialog) {
+        self.mCurrentPopupDialog = null;
+        _dialog.destroyPopupDialog();
+        self.notifyBackendPopupDialogIsVisible(false);
+    });
+    this.mCurrentPopupDialog.findPopupDialogCancelButton().addClass('move-to-left-abit');
+    this.mCurrentPopupDialog.findPopupDialogOkButton().addClass('move-to-right-abit');
+
+    this.notifyBackendGetSettlementsByDistance(listScrollContainer);
+};
+WorldEditorScreen.prototype.addSettlementsToBuildRoad = function(_ids, _listScrollContainer)
+{
+    var chosen = true;
+    for (var i = 0; i < _ids.length; i++) {
+        for (var j = 0; j < this.mSettlement.Data.length; j++) {
+            if (this.mSettlement.Data[j].ID === _ids[i]) {
+                this.addSettlementEntriesToPopUpDialog(this.mSettlement.Data[j], _listScrollContainer, chosen);
+                chosen = false;
+                break;
+            }
+        }
+    }
+};
+
+
+
+/*
     Send Caravan
 */
 WorldEditorScreen.prototype.createSendCaravanPopupDialog = function(_isCaravan) 

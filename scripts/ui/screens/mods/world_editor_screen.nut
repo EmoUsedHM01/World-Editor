@@ -1542,6 +1542,78 @@ this.world_editor_screen <- {
 		::World.FactionManager.getFaction(_data[0]).getFlags().set("RelationDeterioration",_data[1]);
 	}
 
+	function onGetSettlementsByDistance( _id )
+	{
+		local start = ::World.getEntityByID(_id);
+		local result = [];
+
+		foreach (settlement in ::World.EntityManager.getSettlements())
+		{
+			if (settlement.getID() == _id) continue;
+			result.push({ID = settlement.getID(), Distance = start.getTile().getDistanceTo(settlement.getTile())});
+		}
+
+		result.sort(@(_a, _b) _a.Distance <=> _b.Distance);
+		return result.map(@(_entry) _entry.ID);
+	}
+
+	// lays a road between two settlements along the cheapest path, the same way the map generator does
+	function onBuildRoadTo( _data )
+	{
+		local start = ::World.getEntityByID(_data[0]);
+		local destination = ::World.getEntityByID(_data[1]);
+		local result = {Built = false, Isolated = {}};
+
+		if (start != null && destination != null)
+		{
+			local navSettings = ::World.getNavigator().createSettings();
+			navSettings.ActionPointCosts = ::Const.World.TerrainTypeNavCost;
+			navSettings.RoadMult = 0.15;
+			navSettings.StopAtRoad = false;
+			local path = ::World.getNavigator().findPath(start.getTile(), destination.getTile(), navSettings, 0);
+
+			if (!path.isEmpty())
+			{
+				local roadTiles = [start.getTile()];
+
+				while (path.getSize() >= 1)
+				{
+					roadTiles.push(::World.getTile(path.getCurrent()));
+					path.pop();
+				}
+
+				local prevTile = null;
+
+				foreach (i, tile in roadTiles)
+				{
+					local dirA = prevTile != null ? tile.getDirectionTo(prevTile) : 0;
+					local dirB = i < roadTiles.len() - 1 ? tile.getDirectionTo(roadTiles[i + 1]) : 0;
+					tile.RoadDirections = tile.RoadDirections | ::Const.DirectionBit[dirA] | ::Const.DirectionBit[dirB];
+					prevTile = tile;
+				}
+
+				// draw the road pieces
+				foreach (tile in roadTiles)
+				{
+					if (tile.Type == ::Const.World.TerrainType.Ocean) continue;
+					tile.clear(::Const.World.DetailType.Road);
+					tile.spawnDetail(::Const.World.RoadBrushes.get(tile.RoadDirections), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
+				}
+
+				result.Built = true;
+			}
+		}
+
+		// every settlement works out its road connections again, so caravans and contracts use the new road
+		foreach (settlement in ::World.EntityManager.getSettlements())
+		{
+			if (result.Built) settlement.updateProperties();
+			result.Isolated[settlement.getID().tostring()] <- settlement.isIsolatedFromRoads();
+		}
+
+		return result;
+	}
+
 	function onSendCaravanTo( _data )
 	{
 		local resources = _data[2];

@@ -1366,7 +1366,7 @@ WorldEditorScreen.prototype.createSettlementsScreenDIV = function(_parentDiv)
                         lowerRow.append(layer);
                         {
                             var row = this.addContainer(null, 4.6);
-                            row.css('margin-top', '1.5rem');
+                            row.css('margin-top', '0.5rem');
                             layer.append(row);
                             // button
                             var buttonLayout = this.addLayout(23.0, 4.3, 'is-center', 3.0);
@@ -1416,6 +1416,15 @@ WorldEditorScreen.prototype.createSettlementsScreenDIV = function(_parentDiv)
                             var button = buttonLayout.createTextButton('Refresh Roster', function() {
                                 var data = self.mSettlement.Selected.data('entry');
                                 self.notifyBackendToRefreshSettlementRoster(data.ID);
+                            }, '', 4);
+
+                            var row = this.addContainer(null, 4.6);
+                            layer.append(row);
+                            // connect this settlement to another one by road
+                            var buttonLayout = this.addLayout(23.0, 4.3, 'is-center', 3.0);
+                            row.append(buttonLayout);
+                            var button = buttonLayout.createTextButton('Build Road', function() {
+                                self.createBuildRoadPopupDialog();
                             }, '', 4);
                         }
 
@@ -3884,6 +3893,49 @@ WorldEditorScreen.prototype.notifyBackendGetValidSettlementsToSendCaravan = func
         }
 
         self.addValidSettlementsToSendCavaran(_data, _listScrollContainer);
+    });
+};
+
+WorldEditorScreen.prototype.notifyBackendGetSettlementsByDistance = function(_listScrollContainer)
+{
+    var self = this;
+    var id = this.mSettlement.Selected.data('entry').ID;
+    SQ.call(this.mSQHandle, 'onGetSettlementsByDistance', id, function(_data) {
+        if (_data === undefined || _data === null || !jQuery.isArray(_data)) {
+            console.error('ERROR: Failed to get the settlements to build a road to. Invalid data result.');
+            return;
+        }
+
+        self.addSettlementsToBuildRoad(_data, _listScrollContainer);
+    });
+};
+
+WorldEditorScreen.prototype.notifyBackendBuildRoadTo = function( _listScrollContainer )
+{
+    var self = this;
+    var id = this.mSettlement.Selected.data('entry').ID;
+    var selectedEntry = _listScrollContainer.find('.is-selected:first');
+    if (selectedEntry.length === 0)
+        return;
+
+    SQ.call(this.mSQHandle, 'onBuildRoadTo', [ id, selectedEntry.data('ID') ], function(_data) {
+        if (_data === undefined || _data === null || _data.Built !== true) {
+            console.error('ERROR: No path for a road between these settlements.');
+            return;
+        }
+
+        // the road can connect more settlements than these two, so update all of them
+        for (var i = 0; i < self.mSettlement.Data.length; i++) {
+            var key = '' + self.mSettlement.Data[i].ID;
+            if (key in _data.Isolated)
+                self.mSettlement.Data[i].IsIsolated = _data.Isolated[key];
+        }
+
+        var entry = self.mSettlement.Selected.data('entry');
+        if (('' + entry.ID) in _data.Isolated)
+            entry.IsIsolated = _data.Isolated['' + entry.ID];
+        self.mSettlement.Selected.data('entry', entry);
+        self.mSettlement.SendCaravanButton.enableButton(!entry.IsIsolated);
     });
 };
 
