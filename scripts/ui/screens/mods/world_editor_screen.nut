@@ -784,7 +784,8 @@ this.world_editor_screen <- {
 	function onRefreshSettlementRoster( _id )
 	{
 		local world_entity = ::World.getEntityByID(_id);
-		world_entity.resetRoster(true);
+		world_entity.resetRoster(false);
+		world_entity.updateRoster(true);
 		this.log(::Const.UI.getColorized(world_entity.getName(), "#1e468f") + " has refreshed its recruit roster.");
 	}
 
