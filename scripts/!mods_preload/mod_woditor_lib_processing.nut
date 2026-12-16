@@ -138,42 +138,28 @@
 		foreach ( script in ::IO.enumerateFiles(settlements) )
 		{
 			if (script.find("/situations/") != null) continue;
-			if (script.find("/buildingss/") != null) continue;
-			if (script.find("legends_") != null) continue;
+			if (script.find("/buildings/") != null) continue;
 			if (::Const.Invalid.Settlements.find(script) != null) continue;
 
 			if (script.find("city_state") != null) 
 			{
 				::Woditor.Settlements.CityState.push(script);
 			}
-			else if (script.find("village") != null)
+			else if (script.find("/legends_") != null)
 			{
-				if (script.find("large_") != null) 
+				local file = script.slice(script.find("/legends_") + 1);
+
+				if (file == "legends_village" || file == "legends_fort")
+					continue;
+
+				local list = file.find("village") != null ? ::Woditor.Settlements.Village : (file.find("fort") != null ? ::Woditor.Settlements.Fort : null);
+
+				if (list == null)
+					continue;
+
+				foreach (sizeList in list)
 				{
-					::Woditor.Settlements.Village[2].push(script);
-				}
-				else if (script.find("medium_") != null)
-				{
-					::Woditor.Settlements.Village[1].push(script);
-				}
-				else
-				{
-					::Woditor.Settlements.Village[0].push(script);
-				}
-			}
-			else if (script.find("fort") != null)
-			{
-				if (script.find("large_") != null) 
-				{
-					::Woditor.Settlements.Fort[2].push(script);
-				}
-				else if (script.find("medium_") != null)
-				{
-					::Woditor.Settlements.Fort[1].push(script);
-				}
-				else
-				{
-					::Woditor.Settlements.Fort[0].push(script);
+					sizeList.push(script);
 				}
 			}
 		}

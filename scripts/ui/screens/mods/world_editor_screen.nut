@@ -1604,9 +1604,7 @@ this.world_editor_screen <- {
 				// draw the road pieces
 				foreach (tile in roadTiles)
 				{
-					if (tile.RoadDirections == 0 || !::Const.World.RoadBrushes.has(tile.RoadDirections)) continue;
-					tile.clear(::Const.World.DetailType.Road);
-					tile.spawnDetail(::Const.World.RoadBrushes.get(tile.RoadDirections), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
+					::Woditor.drawRoadTile(tile);
 				}
 
 				result.Built = true;

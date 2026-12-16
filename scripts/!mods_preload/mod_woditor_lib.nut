@@ -334,3 +334,66 @@
 
 	delete ::Woditor.createLib;
 }
+
+::Woditor.drawRoadTile <- function ( _tile )
+{
+	if (_tile.RoadDirections == 0 || !::Const.World.RoadBrushes.has(_tile.RoadDirections))
+		return;
+
+	if (_tile.Type == ::Const.World.TerrainType.Ocean)
+		return;
+
+	local rect = {
+		X = _tile.SquareCoords.X,
+		Y = _tile.SquareCoords.Y,
+		W = 1,
+		H = 1,
+		IsEmpty = false
+	};
+
+	if (_tile.Type == ::Const.World.TerrainType.Hills && !_tile.IsOccupied)
+	{
+		local terrain = [];
+		terrain.resize(::Const.World.TerrainType.COUNT, 0);
+
+		for (local i = 0; i < 6; ++i)
+		{
+			if (!_tile.hasNextTile(i))
+				continue;
+
+			local type = _tile.getNextTile(i).Type;
+
+			if (type != ::Const.World.TerrainType.Ocean && type != ::Const.World.TerrainType.Shore && type != ::Const.World.TerrainType.Hills && type != ::Const.World.TerrainType.Mountains)
+				++terrain[type];
+		}
+
+		local best = ::Const.World.TerrainType.Plains;
+		local bestNum = 0;
+
+		foreach (i, n in terrain)
+		{
+			if (n > bestNum && i < ::Const.World.TerrainScript.len() && ::Const.World.TerrainScript[i] != "")
+			{
+				best = i;
+				bestNum = n;
+			}
+		}
+
+		_tile.Type = 0;
+		_tile.clearAllBut(::Const.World.DetailType.Houses);
+		::MapGen.get(::Const.World.TerrainScript[best]).fill(rect, null, 1);
+		::MapGen.get(::Const.World.TerrainScript[best]).fill(rect, null, 2);
+	}
+
+	_tile.clear(::Const.World.DetailType.Road | ::Const.World.DetailType.Swamp | ::Const.World.DetailType.NotCompatibleWithRoad);
+
+	if (::Const.World.TerrainScript[_tile.Type] != "")
+	{
+		local template = ::MapGen.get(::Const.World.TerrainScript[_tile.Type]);
+
+		if ("onRoadPass" in template)
+			template.onRoadPass(rect);
+	}
+
+	_tile.spawnDetail(::Const.World.RoadBrushes.get(_tile.RoadDirections), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
+}

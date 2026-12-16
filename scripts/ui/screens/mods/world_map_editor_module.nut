@@ -276,6 +276,11 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 		local bestSettlementFaction;
 		local factions = ::World.FactionManager.getFactionsOfType(_data.IsSouthern ? ::Const.FactionType.OrientalCityState : ::Const.FactionType.NobleHouse);
 		local settlement = ::World.spawnLocation(script, _tile.Coords);
+
+		// the Legends northern settlements get their size, name and sprites from this
+		if (!_data.IsSouthern)
+			settlement.setSize(_data.Size + 1);
+
 		settlement.setDiscovered(true);
 		::World.uncoverFogOfWar(_tile.Pos, 2100);
 
@@ -446,12 +451,7 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 		{
 			local tile = road.Tile;
 			tile.RoadDirections = road.Directions;
-
-			if (!::Const.World.RoadBrushes.has(road.Directions))
-				continue;
-
-			tile.clear(::Const.World.DetailType.Road);
-			tile.spawnDetail(::Const.World.RoadBrushes.get(road.Directions), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
+			::Woditor.drawRoadTile(tile);
 		}
 
 		if (_settlement.hasBuilding("building.port"))

@@ -21,6 +21,16 @@
 			local free = _names.filter(@(_, _n) !(_n in used));
 			return ::MSU.Array.rand(free.len() != 0 ? free : _names);
 		}
+
+		if ("getSpriteName" in obj)
+		{
+			local getSpriteName = obj.getSpriteName;
+			obj.getSpriteName = function()
+			{
+				local name = getSpriteName();
+				return name.find("legend_legend_") == 0 ? name.slice(7) : name;
+			}
+		}
 		obj.getUIImagePath <- function()
 		{
 			return this.getImagePath();
