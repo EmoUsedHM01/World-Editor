@@ -1587,16 +1587,24 @@ this.world_editor_screen <- {
 
 				foreach (i, tile in roadTiles)
 				{
-					local dirA = prevTile != null ? tile.getDirectionTo(prevTile) : 0;
-					local dirB = i < roadTiles.len() - 1 ? tile.getDirectionTo(roadTiles[i + 1]) : 0;
-					tile.RoadDirections = tile.RoadDirections | ::Const.DirectionBit[dirA] | ::Const.DirectionBit[dirB];
+					local bitA = ::Const.DirectionBit[prevTile != null ? tile.getDirectionTo(prevTile) : 0];
+					local bitB = ::Const.DirectionBit[i < roadTiles.len() - 1 ? tile.getDirectionTo(roadTiles[i + 1]) : 0];
 					prevTile = tile;
+
+					if (tile.Type == ::Const.World.TerrainType.Ocean) continue;
+
+					foreach (directions in [tile.RoadDirections | bitA | bitB, tile.RoadDirections | bitA, tile.RoadDirections | bitB])
+					{
+						if (!::Const.World.RoadBrushes.has(directions)) continue;
+						tile.RoadDirections = directions;
+						break;
+					}
 				}
 
 				// draw the road pieces
 				foreach (tile in roadTiles)
 				{
-					if (tile.Type == ::Const.World.TerrainType.Ocean) continue;
+					if (tile.RoadDirections == 0 || !::Const.World.RoadBrushes.has(tile.RoadDirections)) continue;
 					tile.clear(::Const.World.DetailType.Road);
 					tile.spawnDetail(::Const.World.RoadBrushes.get(tile.RoadDirections), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
 				}

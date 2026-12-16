@@ -8,6 +8,19 @@
 
             return this.m.IsCoastal;
         }
+
+		obj.getRandomName = function( _names )
+		{
+			local used = {};
+
+			foreach (s in this.World.EntityManager.getSettlements())
+			{
+				used[s.getName()] <- true;
+			}
+
+			local free = _names.filter(@(_, _n) !(_n in used));
+			return ::MSU.Array.rand(free.len() != 0 ? free : _names);
+		}
 		obj.getUIImagePath <- function()
 		{
 			return this.getImagePath();

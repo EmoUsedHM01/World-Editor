@@ -393,6 +393,38 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 			return best != null ? best : "shore_n";
 		};
 
+		local myTile = _settlement.getTile();
+		local roads = [];
+		local reserved = [];
+
+		for (local x = myTile.SquareCoords.X - 4; x <= myTile.SquareCoords.X + 4; ++x)
+		{
+			for (local y = myTile.SquareCoords.Y - 4; y <= myTile.SquareCoords.Y + 4; ++y)
+			{
+				if (!::World.isValidTileSquare(x, y))
+					continue;
+
+				local tile = ::World.getTileSquare(x, y);
+
+				if (tile.RoadDirections != 0)
+					roads.push({Tile = tile, Directions = tile.RoadDirections});
+			}
+		}
+
+		for (local i = 0; i < 6; ++i)
+		{
+			if (!myTile.hasNextTile(i))
+				continue;
+
+			local tile = myTile.getNextTile(i);
+
+			if (tile.HasRoad && !tile.IsOccupied)
+			{
+				tile.IsOccupied = true;
+				reserved.push(tile);
+			}
+		}
+
 		_settlement.buildAttachedLocation <- function( ... ) { return null; };
 		try
 		{
@@ -405,6 +437,23 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 		delete _settlement.buildAttachedLocation;
 		shoreBrushes.get = getShoreBrush;
 
+		foreach (tile in reserved)
+		{
+			tile.IsOccupied = false;
+		}
+
+		foreach (road in roads)
+		{
+			local tile = road.Tile;
+			tile.RoadDirections = road.Directions;
+
+			if (!::Const.World.RoadBrushes.has(road.Directions))
+				continue;
+
+			tile.clear(::Const.World.DetailType.Road);
+			tile.spawnDetail(::Const.World.RoadBrushes.get(road.Directions), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
+		}
+
 		if (_settlement.hasBuilding("building.port"))
 		{
 			foreach (location in _settlement.getAttachedLocations())
@@ -413,12 +462,19 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 					return;
 			}
 
-			_settlement.buildAttachedLocation(1, "scripts/entity/world/attached_location/harbor_location", [
+			local max = _settlement.m.AttachedLocationsMax;
+			local harbor = _settlement.buildAttachedLocation(1, "scripts/entity/world/attached_location/harbor_location", [
 				::Const.World.TerrainType.Shore
 			], [
 				::Const.World.TerrainType.Ocean,
 				::Const.World.TerrainType.Shore
 			], -1, false, false, true);
+			// a forced build leaves the limit at the current number of attached locations
+			_settlement.m.AttachedLocationsMax = ::Math.max(max, _settlement.getAttachedLocations().len());
+
+			// the faction was assigned before the harbor existed
+			if (harbor != null)
+				harbor.setFaction(_settlement.getFaction());
 		}
 	}
 
