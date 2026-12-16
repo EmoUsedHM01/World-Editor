@@ -359,6 +359,40 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 	{
 		_settlement.updateProperties(); // works out if it is coastal, for the port
 
+		local shoreBrushes = ::Const.World.ShoreBrushes;
+		local getShoreBrush = shoreBrushes.get;
+		shoreBrushes.get = function( _d )
+		{
+			if ("b" + _d in this)
+				return this.rawget("b" + _d);
+
+			local countBits = function( _n )
+			{
+				local c = 0;
+				for (; _n != 0; _n = _n >> 1) c += _n & 1;
+				return c;
+			};
+			local best = null;
+			local bestScore = -9999;
+
+			foreach (key, brush in this)
+			{
+				if (typeof brush != "string")
+					continue;
+
+				local mask = key.slice(1).tointeger();
+				local score = countBits(mask & _d) * 2 - countBits(mask ^ _d);
+
+				if (score > bestScore)
+				{
+					bestScore = score;
+					best = brush;
+				}
+			}
+
+			return best != null ? best : "shore_n";
+		};
+
 		_settlement.buildAttachedLocation <- function( ... ) { return null; };
 		try
 		{
@@ -369,6 +403,7 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 			::logError("World Editor: failed to build the buildings of " + _settlement.getName() + ": " + error);
 		}
 		delete _settlement.buildAttachedLocation;
+		shoreBrushes.get = getShoreBrush;
 
 		if (_settlement.hasBuilding("building.port"))
 		{
