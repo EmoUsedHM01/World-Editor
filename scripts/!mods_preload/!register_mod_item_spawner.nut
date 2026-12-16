@@ -1,6 +1,6 @@
 ::ModItemSpawner <- {
 	ID = "mod_item_spawner",
-	Version = "4.0.4", // shared with the World Editor
+	Version = "4.0.5", // shared with the World Editor
 	DefaultKeybind = "shift+i",
 	Name = "Item Spawner",
 };
