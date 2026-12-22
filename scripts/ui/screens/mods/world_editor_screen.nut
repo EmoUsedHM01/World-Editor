@@ -1569,7 +1569,8 @@ this.world_editor_screen <- {
 		{
 			local navSettings = ::World.getNavigator().createSettings();
 			navSettings.ActionPointCosts = ::Const.World.TerrainTypeNavCost;
-			navSettings.RoadMult = 0.15;
+			// an existing road is only followed when it is not much of a detour, otherwise a new one is made
+			navSettings.RoadMult = 0.6;
 			navSettings.StopAtRoad = false;
 			local path = ::World.getNavigator().findPath(start.getTile(), destination.getTile(), navSettings, 0);
 
