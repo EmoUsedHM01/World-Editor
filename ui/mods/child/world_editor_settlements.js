@@ -292,7 +292,7 @@ WorldEditorScreen.prototype.updateSettlementNewOwner = function (_data)
     this.mSettlement.OwnerBanner.attr('src', Path.GFX + faction.ImagePath);
     this.mSettlement.OwnerBanner.bindTooltip({ contentType: 'ui-element', elementId: faction.ID, elementOwner: 'woditor.factionbanner' });
 
-    var container = element.find('.l-settlement-banner-container:first');
+    var container = result.Element.find('.l-settlement-banner-container:first');
     if (container.length > 0) {
         var banner = container.find('img:first');
         if (banner.length > 0) {
