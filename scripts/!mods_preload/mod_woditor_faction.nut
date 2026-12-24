@@ -11,6 +11,18 @@
 
 			return !this.m.IsRelationDecaying;
 		};
+
+		local update = obj.update;
+		obj.update = function( _ignoreDelay = false, _isNewCampaign = false )
+		{
+			if ((this.getType() == ::Const.FactionType.Settlement || this.getType() == ::Const.FactionType.OrientalCityState) && this.getSettlements().len() == 0)
+			{
+				return;
+			}
+
+			update(_ignoreDelay, _isNewCampaign);
+		}
+
 		local normalizeRelation = obj.normalizeRelation;
 		obj.normalizeRelation = function()
 		{

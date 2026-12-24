@@ -322,7 +322,7 @@ this.world_editor_screen <- {
 
 		if (contract == null)
 		{
-			return this.log("Failed to remove " + contract.getType() + " contract. Reason: can\'t find contract", true);
+			return this.log("Failed to remove contract. Reason: can\'t find contract", true);
 		}
 
 		this.log("Successfully removed " + ::Const.UI.getColorized(contract.getType(), "#1e468f"));
@@ -370,17 +370,16 @@ this.world_editor_screen <- {
 	function onChangeContractFaction( _data )
 	{
 		local faction = ::World.FactionManager.getFaction(_data[1]);
-
-		if (faction.getSettlements().len() == 0)
-		{
-			return this.log("Failed to change " + contract.getType() + " faction. Reason: selected faction has no settlement", true);
-		}
-
 		local contract = ::World.Contracts.getContractByID(_data[0]);
 
 		if (contract == null)
 		{
 			return this.log("Failed to change faction of contract. Reason: can\'t find contract", true);
+		}
+
+		if (faction.getSettlements().len() == 0)
+		{
+			return this.log("Failed to change " + contract.getType() + " faction. Reason: selected faction has no settlement", true);
 		}
 
 		local result = {};
@@ -414,7 +413,7 @@ this.world_editor_screen <- {
 
 		if (contract == null)
 		{
-			return this.log("Failed to change " + contract.getType() + " faction. Reason: can\'t find contract", true);
+			return this.log("Failed to change location of contract. Reason: can\'t find contract", true);
 		}
 
 		local world_entity = ::World.getEntityByID(_data[2]);
@@ -1718,14 +1717,13 @@ this.world_editor_screen <- {
 		party.getSprite("base").setBrush("world_base_07");
 		party.getFlags().set("IsMercenaries", true);
 
-		if (start.getFactions().len() == 1)
-		{
-			party.setFaction(start.getOwner().getID());
-		}
-		else
-		{
-			party.setFaction(start.getFactionOfType(::Const.FactionType.Settlement).getID());
-		}
+		// a town's own faction if it has one, otherwise its owner, otherwise whatever faction was picked above
+		local employer = start.getFactionOfType(::Const.FactionType.Settlement);
+
+		if (employer == null)
+			employer = !::MSU.isNull(start.getOwner()) ? start.getOwner() : faction;
+
+		party.setFaction(employer.getID());
 
 		::Const.World.Common.assignTroops(party, ::Const.World.Spawn[_data[3]], resources);
 		party.getLoot().Money = ::Math.rand(300, 600);

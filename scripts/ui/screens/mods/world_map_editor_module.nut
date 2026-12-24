@@ -150,6 +150,14 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 
 				world_entity.m.HousesTiles = [];
 				world_entity.m.AttachedLocations = [];
+
+				foreach (id in world_entity.getFactions())
+				{
+					local faction = ::World.FactionManager.getFaction(id);
+
+					if (faction != null)
+						faction.removeSettlement(world_entity);
+				}
 			}
 
 			world_entity.die();
@@ -220,7 +228,10 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 
 		if (_data.FactionType != null)
 		{
-			::World.FactionManager.getFactionOfType(_data.FactionType).addSettlement(location, false);
+			local faction = ::World.FactionManager.getFactionOfType(_data.FactionType);
+
+			if (faction != null)
+				faction.addSettlement(location, false);
 		}
 	}
 

@@ -701,7 +701,7 @@ this.world_editor_data_helper <- {
 			}
 			else
 			{
-				faction = settlement.getFactions()[0];
+				faction = settlement.getFactions().len() != 0 ? settlement.getFactions()[0] : settlement.getFaction();
 			}
 
 			owner = !::MSU.isNull(settlement.getOwner()) ? settlement.getOwner().getID() : faction;
