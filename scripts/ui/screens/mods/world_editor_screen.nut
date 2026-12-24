@@ -120,6 +120,7 @@ this.world_editor_screen <- {
 		if (this.m.JSHandle != null)
 		{
 			::Tooltip.hide();
+			::Woditor.repairSettlements();
 			this.m.JSHandle.asyncCall("show", this.convertToUIData());
 		}
 	}
@@ -522,12 +523,18 @@ this.world_editor_screen <- {
 		local faction = ::World.FactionManager.getFaction(_data[1]);
 		local currentOwner = world_entity.getOwner();
 
-		if (currentOwner != null && world_entity.getFactions().len() > 1)
+		// the new owner has to take the settlement in properly, a faction only saves the settlements on its own list,
+		// so one that was merely set as owner lost the settlement on the next load
+		if (::MSU.isNull(currentOwner) || currentOwner.getID() != faction.getID())
 		{
-			world_entity.removeFaction(currentOwner.getID());
+			if (!::MSU.isNull(currentOwner))
+			{
+				world_entity.removeFaction(currentOwner.getID());
+			}
+
+			faction.addSettlement(world_entity);
 		}
 
-		world_entity.setOwner(faction);
 		this.m.JSHandle.asyncCall("updateSettlementNewOwner", {Owner = _data[1]});
 	}
 
@@ -537,12 +544,22 @@ this.world_editor_screen <- {
 
 		if (world_entity.isLocation() && world_entity.isLocationType(::Const.World.LocationType.Settlement))
 		{
-			if (world_entity.getOwner() != null && world_entity.getOwner().getID() != _data[2])
+			if (_data[2] != null && (::MSU.isNull(world_entity.getOwner()) || world_entity.getOwner().getID() != _data[2]))
 			{
 				world_entity.removeFaction(_data[2]);
+				local old = ::World.FactionManager.getFaction(_data[2]);
+
+				if (old != null)
+				{
+					old.removeSettlement(world_entity);
+				}
 			}
 
-			world_entity.addFaction(_data[1]);
+			if (world_entity.getFactions().find(_data[1]) == null)
+			{
+				::World.FactionManager.getFaction(_data[1]).addSettlement(world_entity, false);
+			}
+
 			this.m.JSHandle.asyncCall("updateSettlementNewFaction", {Faction = _data[1]});
 			return;
 		}

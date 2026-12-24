@@ -170,6 +170,7 @@
 		obj.onDeserialize = function( _in )
 		{
 			ws_onDeserialize(_in);
+			::Woditor.repairSettlements();
 			this.m.WorldEditorScreen.onDeserialize();
 		}
 	});

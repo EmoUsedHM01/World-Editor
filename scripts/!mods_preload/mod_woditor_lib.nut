@@ -397,3 +397,118 @@
 
 	_tile.spawnDetail(::Const.World.RoadBrushes.get(_tile.RoadDirections), ::Const.World.ZLevel.Road, ::Const.World.DetailType.Road, false);
 }
+
+::Woditor.addAlliances <- function ( _faction )
+{
+	local allied = [::Const.FactionType.OrientalCityState, ::Const.FactionType.NobleHouse, ::Const.FactionType.Settlement];
+
+	foreach (i, other in ::World.FactionManager.m.Factions)
+	{
+		if (other == null || allied.find(other.getType()) == null)
+			continue;
+
+		_faction.addAlly(i);
+		other.addAlly(_faction.getID());
+	}
+
+	_faction.updatePlayerRelation();
+}
+
+::Woditor.createCityStateFaction <- function ( _name )
+{
+	local manager = ::World.FactionManager;
+	local cityStates = manager.getFactionsOfType(::Const.FactionType.OrientalCityState);
+	local banners = [12, 13, 14].filter(@(_, _b) cityStates.filter(@(_, _f) _f.getBanner() == _b).len() == 0);
+	local archetype = ::MSU.Array.rand(::Const.CityStateArchetypes);
+	local f = ::new("scripts/factions/city_state_faction");
+	f.setID(manager.m.Factions.len());
+	f.setName(_name);
+	f.setTitle(::MSU.Array.rand(::Const.Strings.CityStateTitles));
+	f.setMotto("\"" + ::MSU.Array.rand(archetype.Mottos) + "\"");
+	f.setDescription(::buildTextFromTemplate(archetype.Description, [["citystatename", _name], ["regionname", ""]]));
+	f.setBanner(banners.len() != 0 ? ::MSU.Array.rand(banners) : ::Math.rand(12, 14));
+	f.addTrait(::Const.FactionTrait.OrientalCityState);
+	f.setDiscovered(true);
+	manager.m.Factions.push(f);
+	::Woditor.addAlliances(f);
+	return f;
+}
+
+::Woditor.createSettlementFaction <- function ( _settlement )
+{
+	local manager = ::World.FactionManager;
+	local f = ::new("scripts/factions/settlement_faction");
+	f.setID(manager.m.Factions.len());
+	f.setName(_settlement.getName());
+	f.setDescription(_settlement.getDescription());
+	f.setBanner(11);
+	f.setDiscovered(true);
+	manager.m.Factions.push(f);
+	f.addTrait(::Const.FactionTrait.Settlement);
+	f.addSettlement(_settlement, false);
+	f.addAlly(1);
+	f.addAlly(2);
+	::Woditor.addAlliances(f);
+	return f;
+}
+
+::Woditor.getNearestNobleHouse <- function ( _tile )
+{
+	local houses = ::World.FactionManager.getFactionsOfType(::Const.FactionType.NobleHouse);
+	local best = 9999;
+	local nearest = null;
+
+	foreach (house in houses)
+	{
+		foreach (s in house.m.Settlements)
+		{
+			local d = s.getTile().getDistanceTo(_tile);
+
+			if (d < best)
+			{
+				best = d;
+				nearest = house;
+			}
+		}
+	}
+
+	return nearest != null ? nearest : ::MSU.Array.rand(houses);
+}
+
+::Woditor.assignFactions <- function ( _settlement )
+{
+	local manager = ::World.FactionManager;
+	local factions = _settlement.getFactions();
+
+	for (local i = factions.len() - 1; i >= 0; --i)
+	{
+		if (factions[i] >= manager.m.Factions.len() || manager.getFaction(factions[i]) == null)
+			factions.remove(i);
+	}
+
+	if (::isKindOf(_settlement, "city_state"))
+	{
+		if (::MSU.isNull(_settlement.getOwner()))
+			::Woditor.createCityStateFaction(_settlement.getName()).addSettlement(_settlement);
+
+		return;
+	}
+
+	// the village's own faction has to be added before the noble house, like the map generator does
+	if (!_settlement.isMilitary() && _settlement.getFactionOfType(::Const.FactionType.Settlement) == null)
+		::Woditor.createSettlementFaction(_settlement);
+
+	if (::MSU.isNull(_settlement.getOwner()))
+		::Woditor.getNearestNobleHouse(_settlement.getTile()).addSettlement(_settlement);
+}
+
+::Woditor.repairSettlements <- function ()
+{
+	foreach (settlement in ::World.EntityManager.getSettlements())
+	{
+		if (settlement.getFlags().get("IsMainBase") || ::isKindOf(settlement, "stronghold_player_base"))
+			continue;
+
+		::Woditor.assignFactions(settlement);
+	}
+}

@@ -271,9 +271,6 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 			script = ::MSU.Array.rand(::Woditor.Settlements.Village[_data.Size]);
 		}
 
-		local best = 9999;
-		local bestFaction;
-		local factions = _data.IsSouthern ? [] : ::World.FactionManager.getFactionsOfType(::Const.FactionType.NobleHouse);
 		local settlement = ::World.spawnLocation(script, _tile.Coords);
 
 		// the Legends northern settlements get their size, name and sprites from this
@@ -283,39 +280,15 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 		settlement.setDiscovered(true);
 		::World.uncoverFogOfWar(_tile.Pos, 2100);
 
-		foreach (f in factions)
-		{
-			foreach( s in f.m.Settlements )
-			{
-				local d = s.getTile().getDistanceTo(_tile);
-
-				if (d < best)
-				{
-					best = d;
-					bestFaction = f;
-				}
-			}
-		}
-
 		if (_data.IsSouthern)
 		{
 			local used = ::World.EntityManager.getSettlements().map(@(_s) _s.getName());
 			local names = ::Const.Strings.CityStateNames.filter(@(_, _n) used.find(_n) == null);
 			if (names.len() != 0)
 				settlement.setName(::MSU.Array.rand(names));
-
-			bestFaction = this.createCityStateFaction(settlement.getName());
-		}
-		else if (bestFaction == null)
-		{
-			bestFaction = ::MSU.Array.rand(::World.FactionManager.getFactionsOfType(::Const.FactionType.NobleHouse));	
 		}
 
-		// every village is its own faction too, and it has to be added before the noble house like the map generator does
-		if (!_data.IsSouthern && _data.IsVillage)
-			this.createSettlementFaction(settlement);
-
-		bestFaction.addSettlement(settlement);
+		::Woditor.assignFactions(settlement);
 
 		this.buildSettlement(settlement);
 
@@ -329,60 +302,6 @@ this.world_map_editor_module <- this.inherit("scripts/ui/screens/ui_module", {
 
 		if (!settlement.hasBuilding("building.crowd")) settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/crowd_building"), 5);
 		if (!settlement.hasBuilding("building.marketplace")) settlement.addBuilding(::new("scripts/entity/world/settlements/buildings/marketplace_building"), 2);
-	}
-
-	function createCityStateFaction( _name )
-	{
-		local manager = ::World.FactionManager;
-		local cityStates = manager.getFactionsOfType(::Const.FactionType.OrientalCityState);
-		local banners = [12, 13, 14].filter(@(_, _b) cityStates.filter(@(_, _f) _f.getBanner() == _b).len() == 0);
-		local archetype = ::MSU.Array.rand(::Const.CityStateArchetypes);
-		local f = ::new("scripts/factions/city_state_faction");
-		f.setID(manager.m.Factions.len());
-		f.setName(_name);
-		f.setTitle(::MSU.Array.rand(::Const.Strings.CityStateTitles));
-		f.setMotto("\"" + ::MSU.Array.rand(archetype.Mottos) + "\"");
-		f.setDescription(::buildTextFromTemplate(archetype.Description, [["citystatename", _name], ["regionname", ""]]));
-		f.setBanner(banners.len() != 0 ? ::MSU.Array.rand(banners) : ::Math.rand(12, 14));
-		f.addTrait(::Const.FactionTrait.OrientalCityState);
-		f.setDiscovered(true);
-		manager.m.Factions.push(f);
-		this.addAlliances(f);
-		return f;
-	}
-
-	function createSettlementFaction( _settlement )
-	{
-		local manager = ::World.FactionManager;
-		local f = ::new("scripts/factions/settlement_faction");
-		f.setID(manager.m.Factions.len());
-		f.setName(_settlement.getName());
-		f.setDescription(_settlement.getDescription());
-		f.setBanner(11);
-		f.setDiscovered(true);
-		manager.m.Factions.push(f);
-		f.addTrait(::Const.FactionTrait.Settlement);
-		f.addSettlement(_settlement, false);
-		f.addAlly(1);
-		f.addAlly(2);
-		this.addAlliances(f);
-		return f;
-	}
-
-	function addAlliances( _faction )
-	{
-		local allied = [::Const.FactionType.OrientalCityState, ::Const.FactionType.NobleHouse, ::Const.FactionType.Settlement];
-
-		foreach (i, other in ::World.FactionManager.m.Factions)
-		{
-			if (other == null || allied.find(other.getType()) == null)
-				continue;
-
-			_faction.addAlly(i);
-			other.addAlly(_faction.getID());
-		}
-
-		_faction.updatePlayerRelation();
 	}
 
 	// builds the settlement the way the map generator does (port, its usual buildings, houses and resources)
